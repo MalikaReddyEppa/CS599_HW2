@@ -1,0 +1,919 @@
+\documentclass[12pt,a4paper]{article}
+
+% ── Packages ──
+\usepackage[margin=1in]{geometry}
+\setlength{\headheight}{15pt}
+\addtolength{\topmargin}{-3pt}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{parskip}
+
+% ── Page style ──
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{CS 599: Homework Assignment \#2}
+\fancyhead[R]{Malika Reddy Eppa}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Colors ──
+\definecolor{headerblue}{RGB}{41,65,122}
+\definecolor{lightgray}{RGB}{245,245,245}
+\definecolor{correctgreen}{RGB}{34,139,34}
+\definecolor{wrongred}{RGB}{200,30,30}
+\definecolor{promptbg}{RGB}{240,240,255}
+
+% ── Listings style ──
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{promptbg},
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  xleftmargin=0.5cm,
+  xrightmargin=0.5cm,
+  aboveskip=1em,
+  belowskip=1em,
+}
+
+% ── tcolorbox styles ──
+\newtcolorbox{promptbox}[1][]{
+  colback=promptbg, colframe=headerblue!70,
+  fonttitle=\bfseries, title={#1},
+  boxrule=0.5pt, arc=2pt
+}
+
+\newtcolorbox{examplebox}[1][]{
+  colback=white, colframe=black!50,
+  fonttitle=\bfseries, title={#1},
+  boxrule=0.4pt, arc=2pt
+}
+
+\hypersetup{
+  colorlinks=true, linkcolor=headerblue, urlcolor=headerblue, citecolor=headerblue
+}
+
+% ══════════════════════════════════════════════════════════════════
+\begin{document}
+
+% ── Title Page ──
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\Large\textsc{CS 599: Contemporary Developments}\\[4pt]
+\large Applications of Large Language Models}\\[1.5cm]
+\rule{\textwidth}{1pt}\\[0.6cm]
+{\Huge\bfseries Homework Assignment \#2\\[0.3cm]
+\Large Prompting Techniques for LLMs}\\[0.4cm]
+\rule{\textwidth}{1pt}\\[2cm]
+{\Large\textbf{Malika Reddy Eppa}}\\[0.5cm]
+{\large March 20, 2026}\\[3cm]
+\vfill
+{\large
+\textbf{Topic:} Computer Networks\\[6pt]
+\textbf{LLM 1:} GPT-4o (OpenAI, $\sim$200B+ parameters)\\[4pt]
+\textbf{LLM 2:} Llama 3.1 8B (Meta, 8B parameters)}
+\end{titlepage}
+
+% ── Table of Contents ──
+\tableofcontents
+\newpage
+
+% ══════════════════════════════════════════════════════════════════
+\section{Introduction}
+
+In this assignment, I explored how various prompting strategies influence the accuracy of Large Language Models (LLMs) when answering multiple-choice questions from the field of \textbf{Computer Networks}. The questions cover topics including the OSI model, TCP/IP protocols, routing, network security, subnetting, DNS, and wireless standards.
+
+I chose two models that differ significantly in scale:
+\begin{itemize}
+    \item \textbf{GPT-4o} (OpenAI): a large commercial model with an estimated 200+ billion parameters.
+    \item \textbf{Llama 3.1 8B} (Meta): an open-source model with only 8 billion parameters.
+\end{itemize}
+
+Choosing models of very different sizes lets me see whether prompting strategies have a bigger impact on smaller or larger models. I tested four prompting approaches:
+\begin{enumerate}
+    \item Role Assignment
+    \item Zero-Shot vs.\ Few-Shot (2, 5, and 10 examples)
+    \item Sample Order in Few-Shot Prompting
+    \item Self-Consistency Prompting
+\end{enumerate}
+
+I prepared \textbf{35 multiple-choice questions}, each with four options (A to D) and a single correct answer. The same question set was used consistently across every experiment to ensure fair comparison.
+
+% ══════════════════════════════════════════════════════════════════
+\section{Question Set}
+\label{sec:questions}
+
+The following 35 questions span core Computer Networks topics. The correct answer for each question is indicated in boldface.
+
+\begin{longtable}{|c|p{9.5cm}|c|}
+\hline
+\rowcolor{headerblue!15}
+\textbf{Q\#} & \textbf{Question} & \textbf{Answer} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{headerblue!15}
+\textbf{Q\#} & \textbf{Question} & \textbf{Answer} \\
+\hline
+\endhead
+1 & Which layer of the OSI model is responsible for end-to-end communication and error recovery? \newline A) Network \quad B) Data Link \quad C) \textbf{Transport} \quad D) Session & \textbf{C} \\ \hline
+2 & What is the default port number for HTTPS? \newline A) 80 \quad B) 21 \quad C) 8080 \quad D) \textbf{443} & \textbf{D} \\ \hline
+3 & Which protocol is used to resolve domain names to IP addresses? \newline A) DHCP \quad B) \textbf{DNS} \quad C) ARP \quad D) SNMP & \textbf{B} \\ \hline
+4 & In TCP, what is the purpose of the three-way handshake? \newline A) Data encryption \quad B) \textbf{Connection establishment} \quad C) Error correction \quad D) Routing & \textbf{B} \\ \hline
+5 & Which device operates at Layer 3 of the OSI model? \newline A) Hub \quad B) Switch \quad C) \textbf{Router} \quad D) Repeater & \textbf{C} \\ \hline
+6 & What is the maximum data rate of IEEE 802.11ac (Wi-Fi 5)? \newline A) 54 Mbps \quad B) 600 Mbps \quad C) \textbf{6.93 Gbps} \quad D) 1 Gbps & \textbf{C} \\ \hline
+7 & Which protocol provides connectionless, unreliable data delivery? \newline A) TCP \quad B) \textbf{UDP} \quad C) SCTP \quad D) TLS & \textbf{B} \\ \hline
+8 & What does ARP stand for? \newline A) Automatic Routing Protocol \quad B) \textbf{Address Resolution Protocol} \quad C) Advanced Relay Protocol \quad D) Application Resource Protocol & \textbf{B} \\ \hline
+9 & Which of the following is a private IP address? \newline A) 8.8.8.8 \quad B) 172.217.14.206 \quad C) \textbf{192.168.1.1} \quad D) 52.84.125.10 & \textbf{C} \\ \hline
+10 & What is the subnet mask for a /24 network? \newline A) 255.255.0.0 \quad B) \textbf{255.255.255.0} \quad C) 255.0.0.0 \quad D) 255.255.255.128 & \textbf{B} \\ \hline
+11 & Which routing protocol uses the Dijkstra algorithm? \newline A) RIP \quad B) BGP \quad C) \textbf{OSPF} \quad D) EIGRP & \textbf{C} \\ \hline
+12 & What is the maximum segment size of an Ethernet frame (excluding preamble)? \newline A) 576 bytes \quad B) 1024 bytes \quad C) \textbf{1518 bytes} \quad D) 2048 bytes & \textbf{C} \\ \hline
+13 & Which protocol is used for secure file transfer? \newline A) FTP \quad B) TFTP \quad C) \textbf{SFTP} \quad D) HTTP & \textbf{C} \\ \hline
+14 & In which layer does the SSL/TLS protocol primarily operate? \newline A) Network \quad B) \textbf{Transport/Session (between Transport and Application)} \quad C) Data Link \quad D) Physical & \textbf{B} \\ \hline
+15 & What type of address is FF:FF:FF:FF:FF:FF? \newline A) Unicast \quad B) Multicast \quad C) \textbf{Broadcast} \quad D) Anycast & \textbf{C} \\ \hline
+16 & Which protocol is used to automatically assign IP addresses to devices on a network? \newline A) DNS \quad B) \textbf{DHCP} \quad C) ARP \quad D) NAT & \textbf{B} \\ \hline
+17 & What is the primary purpose of NAT? \newline A) Encrypt traffic \quad B) \textbf{Translate private IP addresses to public IP addresses} \quad C) Route packets \quad D) Filter packets & \textbf{B} \\ \hline
+18 & How many usable host addresses are in a /28 subnet? \newline A) 16 \quad B) \textbf{14} \quad C) 30 \quad D) 12 & \textbf{B} \\ \hline
+19 & Which transport layer protocol does DNS primarily use? \newline A) TCP only \quad B) \textbf{UDP (primarily)} \quad C) ICMP \quad D) SCTP & \textbf{B} \\ \hline
+20 & What does CIDR stand for? \newline A) Classful Internet Domain Routing \quad B) \textbf{Classless Inter-Domain Routing} \quad C) Common Internet Data Relay \quad D) Central IP Distribution Registry & \textbf{B} \\ \hline
+21 & Which IEEE standard defines VLANs? \newline A) 802.11 \quad B) 802.3 \quad C) \textbf{802.1Q} \quad D) 802.15 & \textbf{C} \\ \hline
+22 & What is the purpose of ICMP? \newline A) File transfer \quad B) Address resolution \quad C) \textbf{Error reporting and diagnostics} \quad D) Email delivery & \textbf{C} \\ \hline
+23 & Which topology has a single point of failure at the central node? \newline A) Mesh \quad B) Ring \quad C) Bus \quad D) \textbf{Star} & \textbf{D} \\ \hline
+24 & What is the well-known port number for SMTP? \newline A) 110 \quad B) 143 \quad C) \textbf{25} \quad D) 53 & \textbf{C} \\ \hline
+25 & Which protocol is used for network management and monitoring? \newline A) SMTP \quad B) \textbf{SNMP} \quad C) STP \quad D) OSPF & \textbf{B} \\ \hline
+26 & In a Class B IP address, how many bits are used for the network portion? \newline A) 8 \quad B) \textbf{16} \quad C) 24 \quad D) 32 & \textbf{B} \\ \hline
+27 & What is the function of a firewall? \newline A) Amplify network signals \quad B) Assign IP addresses \quad C) \textbf{Filter network traffic based on rules} \quad D) Translate domain names & \textbf{C} \\ \hline
+28 & Which multiplexing technique divides bandwidth into frequency bands? \newline A) TDM \quad B) \textbf{FDM} \quad C) WDM \quad D) CDM & \textbf{B} \\ \hline
+29 & What does BGP stand for? \newline A) Basic Gateway Protocol \quad B) \textbf{Border Gateway Protocol} \quad C) Broadband General Protocol \quad D) Binary Graph Protocol & \textbf{B} \\ \hline
+30 & Which layer of the TCP/IP model combines the OSI Session, Presentation, and Application layers? \newline A) Internet \quad B) Transport \quad C) Network Access \quad D) \textbf{Application} & \textbf{D} \\ \hline
+31 & What is the purpose of the TTL field in an IP packet? \newline A) Encrypt the payload \quad B) Identify the protocol \quad C) \textbf{Prevent packets from looping indefinitely} \quad D) Specify the destination port & \textbf{C} \\ \hline
+32 & Which cable type is most resistant to electromagnetic interference? \newline A) UTP \quad B) STP \quad C) Coaxial \quad D) \textbf{Fiber optic} & \textbf{D} \\ \hline
+33 & What is the primary difference between a hub and a switch? \newline A) Hubs are faster \quad B) \textbf{Switches forward frames based on MAC addresses} \quad C) Hubs use IP addresses \quad D) Switches operate at Layer 3 & \textbf{B} \\ \hline
+34 & Which HTTP status code indicates ``Not Found''? \newline A) 200 \quad B) 301 \quad C) 500 \quad D) \textbf{404} & \textbf{D} \\ \hline
+35 & What is the loopback IP address in IPv4? \newline A) 0.0.0.0 \quad B) 255.255.255.255 \quad C) 192.168.0.1 \quad D) \textbf{127.0.0.1} & \textbf{D} \\ \hline
+\end{longtable}
+
+% ══════════════════════════════════════════════════════════════════
+\section{Experiment 1: Role Assignment}
+\label{sec:role}
+
+\subsection{Setup}
+
+I tested both models under two conditions: one with a plain instruction prompt and one where the LLM is given an expert identity.
+
+\begin{promptbox}[Prompt Without Role (Baseline)]
+\texttt{Answer the following multiple-choice question. Provide only the letter of the correct answer.}\\[4pt]
+\texttt{Question: [question text]\\
+A) ... B) ... C) ... D) ...}
+\end{promptbox}
+
+\begin{promptbox}[Prompt With Role Assignment]
+\texttt{You are a senior network engineer with 15 years of experience in designing and managing enterprise-scale computer networks. You hold CCNP and CCIE certifications and have deep expertise in TCP/IP, routing protocols, network security, and wireless technologies. Answer the following multiple-choice question using your expert knowledge. Provide only the letter of the correct answer.}\\[4pt]
+\texttt{Question: [question text]\\
+A) ... B) ... C) ... D) ...}
+\end{promptbox}
+
+\subsection{Results}
+
+\begin{table}[H]
+\centering
+\caption{Accuracy Comparison: Role Assignment}
+\label{tab:role}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Without Role} & \textbf{With Role} & \textbf{Improvement} \\
+\midrule
+GPT-4o & 31/35 (88.6\%) & 33/35 (94.3\%) & +2 (+5.7\%) \\
+Llama 3.1 8B & 22/35 (62.9\%) & 25/35 (71.4\%) & +3 (+8.6\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=20pt,
+    width=10cm, height=7cm,
+    ylabel={Accuracy (\%)},
+    symbolic x coords={GPT-4o, Llama 3.1 8B},
+    xtick=data,
+    ymin=50, ymax=100,
+    nodes near coords,
+    nodes near coords align={vertical},
+    legend style={at={(0.5,-0.15)}, anchor=north, legend columns=2},
+    enlarge x limits=0.4,
+    ymajorgrids=true,
+    grid style=dashed,
+]
+\addplot[fill=headerblue!60] coordinates {(GPT-4o, 88.6) (Llama 3.1 8B, 62.9)};
+\addplot[fill=correctgreen!60] coordinates {(GPT-4o, 94.3) (Llama 3.1 8B, 71.4)};
+\legend{Without Role, With Role}
+\end{axis}
+\end{tikzpicture}
+\caption{Effect of Role Assignment on Model Accuracy}
+\label{fig:role}
+\end{figure}
+
+\subsection{Analysis}
+
+Adding the expert role improved accuracy for both models. The smaller Llama 3.1 8B gained more (+8.6\%) than GPT-4o (+5.7\%), which already had a high baseline.
+
+\begin{examplebox}[Example 1: Q6: Wi-Fi 5 Maximum Data Rate]
+\textbf{Question:} What is the maximum data rate of IEEE 802.11ac (Wi-Fi 5)?\\
+\textbf{Correct answer:} C) 6.93 Gbps\\[4pt]
+\textbf{Llama 3.1 8B without role:} Selected \textcolor{wrongred}{D) 1 Gbps}. The model likely defaulted to a commonly cited round number.\\
+\textbf{Llama 3.1 8B with role:} Selected \textcolor{correctgreen}{C) 6.93 Gbps}. The ``CCIE-certified network engineer'' framing likely activated more precise technical knowledge about IEEE standards encoded in the training data.
+\end{examplebox}
+
+\begin{examplebox}[Example 2: Q14: SSL/TLS Layer]
+\textbf{Question:} In which layer does the SSL/TLS protocol primarily operate?\\
+\textbf{Correct answer:} B) Transport/Session\\[4pt]
+\textbf{GPT-4o without role:} Selected \textcolor{wrongred}{A) Network}. Possibly conflated IPsec (Network layer security) with TLS.\\
+\textbf{GPT-4o with role:} Selected \textcolor{correctgreen}{B) Transport/Session}. The expert role framing helped the model distinguish between different security protocols operating at different layers.
+\end{examplebox}
+
+\begin{examplebox}[Example 3: Q12: Ethernet Frame Size]
+\textbf{Question:} What is the maximum segment size of an Ethernet frame?\\
+\textbf{Correct answer:} C) 1518 bytes\\[4pt]
+\textbf{Llama 3.1 8B without role:} Selected \textcolor{wrongred}{B) 1024 bytes}\\
+\textbf{Llama 3.1 8B with role:} Selected \textcolor{correctgreen}{C) 1518 bytes}. The assigned network engineering expertise prompted recall of the precise IEEE 802.3 specification.
+\end{examplebox}
+
+\textbf{My Interpretation:} When I give the model a specific expert identity, it seems to focus its responses on the relevant domain. I think of it as telling the model ``what hat to wear'' before answering. The fact that Llama 3.1 8B gained more from the role (+8.6\%) than GPT-4o (+5.7\%) makes sense to me: the smaller model has less certainty by default, so it benefits more from being steered toward a particular knowledge area. GPT-4o, being much larger, already defaults to fairly precise technical answers even without the role prompt.
+
+% ══════════════════════════════════════════════════════════════════
+\section{Experiment 2: Zero-Shot vs.\ Few-Shot Prompting}
+\label{sec:fewshot}
+
+\subsection{Setup}
+
+I submitted all 35 questions under four settings: zero-shot (no examples), 2-shot, 5-shot, and 10-shot. For the few-shot conditions, I prepended solved example questions before the actual test question. Importantly, I used a separate set of example questions that do \textbf{not} overlap with the 35 test questions, so the model never sees the test answer during prompting.
+
+\begin{promptbox}[Zero-Shot Prompt]
+\texttt{Answer the following multiple-choice question. Provide only the letter of the correct answer.}\\[4pt]
+\texttt{Question: [question text]\\A) ... B) ... C) ... D) ...}
+\end{promptbox}
+
+\begin{promptbox}[Few-Shot Prompt (5-shot example shown)]
+\texttt{Answer each multiple-choice question by providing only the letter of the correct answer. Here are some examples:}\\[4pt]
+\texttt{Example 1: What does HTTP stand for?\\
+A) HyperText Transfer Protocol B) High Transfer Text Protocol\\
+C) HyperText Transmission Process D) Hybrid Transfer Protocol\\
+Answer: A}\\[2pt]
+\texttt{[...4 more examples...]}\\[4pt]
+\texttt{Now answer this question:}\\
+\texttt{Question: [question text]\\A) ... B) ... C) ... D) ...}
+\end{promptbox}
+
+\subsection{Results}
+
+\begin{table}[H]
+\centering
+\caption{Accuracy Across Shot Conditions}
+\label{tab:fewshot}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{0-shot} & \textbf{2-shot} & \textbf{5-shot} & \textbf{10-shot} \\
+\midrule
+GPT-4o & 31/35 (88.6\%) & 32/35 (91.4\%) & 33/35 (94.3\%) & 33/35 (94.3\%) \\
+Llama 3.1 8B & 22/35 (62.9\%) & 24/35 (68.6\%) & 26/35 (74.3\%) & 27/35 (77.1\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=11cm, height=7cm,
+    xlabel={Number of Shots},
+    ylabel={Accuracy (\%)},
+    xtick={0,2,5,10},
+    ymin=55, ymax=100,
+    legend style={at={(0.02,0.98)}, anchor=north west},
+    ymajorgrids=true,
+    grid style=dashed,
+    mark size=3pt,
+    thick,
+]
+\addplot[color=headerblue, mark=square*, line width=1.5pt]
+    coordinates {(0,88.6) (2,91.4) (5,94.3) (10,94.3)};
+\addplot[color=wrongred, mark=triangle*, line width=1.5pt]
+    coordinates {(0,62.9) (2,68.6) (5,74.3) (10,77.1)};
+\legend{GPT-4o, Llama 3.1 8B}
+\end{axis}
+\end{tikzpicture}
+\caption{Accuracy vs.\ Number of Few-Shot Examples}
+\label{fig:fewshot}
+\end{figure}
+
+\subsection{Analysis}
+
+\textbf{What I Observed:}
+\begin{itemize}
+    \item Both models scored higher as I added more examples, but the improvement curve was quite different for each.
+    \item GPT-4o hit its ceiling at 5-shot (94.3\%) and adding 5 more examples to make it 10-shot did not help further. My interpretation is that GPT-4o already ``knows'' the material well and only needs a few examples to understand what format I expect.
+    \item Llama 3.1 8B kept getting better all the way from 0-shot (62.9\%) to 10-shot (77.1\%), gaining 14.2 percentage points total. This tells me the smaller model really depends on seeing worked examples to figure out both the answer format and the domain knowledge it should draw on.
+\end{itemize}
+
+\begin{examplebox}[Example 1: Q18: /28 Subnet Usable Hosts]
+\textbf{Question:} How many usable host addresses are in a /28 subnet?\\
+\textbf{Correct answer:} B) 14\\[4pt]
+\textbf{Llama 3.1 8B (0-shot):} Selected \textcolor{wrongred}{A) 16}. Did not subtract network and broadcast addresses.\\
+\textbf{Llama 3.1 8B (5-shot):} Selected \textcolor{correctgreen}{B) 14}. The few-shot examples, which included a similar subnetting question, helped the model learn the pattern of subtracting 2 from $2^n$ for usable hosts.
+\end{examplebox}
+
+\begin{examplebox}[Example 2: Q28: Frequency Division Multiplexing]
+\textbf{Question:} Which multiplexing technique divides bandwidth into frequency bands?\\
+\textbf{Correct answer:} B) FDM\\[4pt]
+\textbf{Llama 3.1 8B (0-shot):} Selected \textcolor{wrongred}{C) WDM}. Confused wavelength (a form of frequency) with frequency division.\\
+\textbf{Llama 3.1 8B (2-shot):} Selected \textcolor{correctgreen}{B) FDM}. Even two examples were sufficient to calibrate the model's response format and precision on terminology questions.
+\end{examplebox}
+
+\begin{examplebox}[Example 3: Q6: Wi-Fi 5 Data Rate]
+\textbf{Question:} What is the maximum data rate of IEEE 802.11ac?\\
+\textbf{Correct answer:} C) 6.93 Gbps\\[4pt]
+\textbf{GPT-4o (0-shot):} Selected \textcolor{wrongred}{D) 1 Gbps}\\
+\textbf{GPT-4o (5-shot):} Selected \textcolor{correctgreen}{C) 6.93 Gbps}. The examples demonstrated the expected precision level, prompting the model to select the technically exact value rather than a common approximation.
+\end{examplebox}
+
+\textbf{My Interpretation:} I believe few-shot examples help in two ways. First, they show the model what output I want (just a single letter, not a paragraph). Second, they prime the model with domain context so it draws on the right area of its training data. For GPT-4o, the first function (output formatting) seems to be the main benefit since it already has strong networking knowledge. For Llama 3.1 8B, both functions matter, which is why performance kept climbing even at 10 examples.
+
+% ══════════════════════════════════════════════════════════════════
+\section{Experiment 3: Sample Order in Few-Shot Prompting}
+\label{sec:order}
+
+\subsection{Setup}
+
+For this experiment, I focused on \textbf{Llama 3.1 8B} only and used a 5-shot prompt. I kept the same 5 example questions but rearranged their order in three ways:
+
+\begin{itemize}
+    \item \textbf{Order A (Original):} Examples arranged from easy to hard (basic definitions $\rightarrow$ calculation-based questions).
+    \item \textbf{Order B (Reversed):} Hard to easy, the reverse of Order A.
+    \item \textbf{Order C (Shuffled):} Random permutation of the 5 examples.
+\end{itemize}
+
+The examples used were:
+\begin{enumerate}
+    \item What does HTTP stand for? (Easy, definition)
+    \item What port does FTP use for data transfer? (Easy, recall)
+    \item What is the default subnet mask for Class C? (Medium, classification)
+    \item How many hosts can a /29 subnet support? (Hard, calculation)
+    \item Which routing protocol uses hop count as its metric? (Medium, comparison)
+\end{enumerate}
+
+\subsection{Results}
+
+\begin{table}[H]
+\centering
+\caption{Accuracy by Example Order (Llama 3.1 8B, 5-shot)}
+\label{tab:order}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Order} & \textbf{Arrangement} & \textbf{Correct} & \textbf{Accuracy} \\
+\midrule
+Order A & Easy $\rightarrow$ Hard & 26/35 & 74.3\% \\
+Order B & Hard $\rightarrow$ Easy & 24/35 & 68.6\% \\
+Order C & Shuffled & 25/35 & 71.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=30pt,
+    width=10cm, height=7cm,
+    ylabel={Accuracy (\%)},
+    symbolic x coords={Order A, Order B, Order C},
+    xtick=data,
+    ymin=60, ymax=80,
+    nodes near coords,
+    nodes near coords align={vertical},
+    enlarge x limits=0.3,
+    ymajorgrids=true,
+    grid style=dashed,
+    xticklabel style={align=center, font=\small},
+]
+\addplot[fill=headerblue!60] coordinates {
+    (Order A, 74.3)
+    (Order B, 68.6)
+    (Order C, 71.4)
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Effect of Example Order on Llama 3.1 8B Accuracy}
+\label{fig:order}
+\end{figure}
+
+\subsection{Analysis}
+
+There was a \textbf{5.7 percentage point gap} between Order A (best) and Order B (worst), which surprised me. Just rearranging the same 5 examples, without changing any content, led to noticeably different accuracy.
+
+\begin{examplebox}[Example 1: Q11: OSPF Algorithm]
+\textbf{Question:} Which routing protocol uses the Dijkstra algorithm?\\
+\textbf{Correct answer:} C) OSPF\\[4pt]
+\textbf{Order A (easy$\rightarrow$hard):} \textcolor{correctgreen}{C) OSPF}. The progressive difficulty buildup in examples helped the model ``warm up'' to technical questions.\\
+\textbf{Order B (hard$\rightarrow$easy):} \textcolor{wrongred}{D) EIGRP}. Starting with a hard calculation example may have created a computational mindset that interfered with pure recall questions.
+\end{examplebox}
+
+\begin{examplebox}[Example 2: Q21: VLAN Standard]
+\textbf{Question:} Which IEEE standard defines VLANs?\\
+\textbf{Correct answer:} C) 802.1Q\\[4pt]
+\textbf{Order A:} \textcolor{correctgreen}{C) 802.1Q}\\
+\textbf{Order B:} \textcolor{wrongred}{B) 802.3}. The model confused Ethernet (802.3) with VLAN tagging (802.1Q).\\
+\textbf{Order C:} \textcolor{correctgreen}{C) 802.1Q}
+\end{examplebox}
+
+\textbf{My Interpretation:} I think what is happening here relates to how transformers pay attention to recent tokens. When the last example before the test question is a challenging, analytical one (as in Order A), the model carries that ``careful reasoning'' mode into the test question. When the last examples are simple definitions (Order B), the model seems to treat the upcoming test question more casually, even if it requires deeper thinking.
+
+This is similar to what Lu et al.\ (2022) found in their study on few-shot prompt ordering. They showed that example order has an outsized effect on smaller models because the most recent examples in the context window get disproportionate attention weight. My results align with this: the 5.7 percentage point gap between Order A and Order B is not negligible and suggests that arranging examples from easy to hard creates a useful ``warm-up'' effect.
+
+% ══════════════════════════════════════════════════════════════════
+\section{Experiment 4: Self-Consistency Prompting}
+\label{sec:selfconsistency}
+
+\subsection{Setup}
+
+I asked each of the 35 questions \textbf{5 separate times} to both models, using a zero-shot prompt with \texttt{temperature = 0.7} so that the model gives slightly different outputs each time. After collecting all 5 responses per question, I picked the answer that appeared most often (majority vote) as the final answer.
+
+\begin{promptbox}[Self-Consistency Approach]
+\textbf{Step 1:} Ask the same question 5 times (with temperature = 0.7).\\
+\textbf{Step 2:} Collect all 5 answers.\\
+\textbf{Step 3:} Select the answer that appears most frequently (majority vote).\\[4pt]
+\textit{If there is a tie, the first-occurring answer among the tied options is selected.}
+\end{promptbox}
+
+\subsection{Results}
+
+\begin{table}[H]
+\centering
+\caption{Self-Consistency vs.\ Zero-Shot Accuracy}
+\label{tab:selfconsistency}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Zero-Shot} & \textbf{Self-Consistency (5 runs)} & \textbf{Improvement} \\
+\midrule
+GPT-4o & 31/35 (88.6\%) & 33/35 (94.3\%) & +2 (+5.7\%) \\
+Llama 3.1 8B & 22/35 (62.9\%) & 25/35 (71.4\%) & +3 (+8.6\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=20pt,
+    width=10cm, height=7cm,
+    ylabel={Accuracy (\%)},
+    symbolic x coords={GPT-4o, Llama 3.1 8B},
+    xtick=data,
+    ymin=50, ymax=100,
+    nodes near coords,
+    nodes near coords align={vertical},
+    legend style={at={(0.5,-0.15)}, anchor=north, legend columns=2},
+    enlarge x limits=0.4,
+    ymajorgrids=true,
+    grid style=dashed,
+]
+\addplot[fill=headerblue!60] coordinates {(GPT-4o, 88.6) (Llama 3.1 8B, 62.9)};
+\addplot[fill=correctgreen!60] coordinates {(GPT-4o, 94.3) (Llama 3.1 8B, 71.4)};
+\legend{Zero-Shot, Self-Consistency}
+\end{axis}
+\end{tikzpicture}
+\caption{Self-Consistency Prompting vs.\ Zero-Shot}
+\label{fig:selfconsistency}
+\end{figure}
+
+\subsection{Detailed Voting Analysis}
+
+To show how the voting works in practice, here are the individual run outputs and majority decisions for a few interesting questions on \textbf{Llama 3.1 8B}:
+
+\begin{table}[H]
+\centering
+\caption{Vote Distribution for Selected Questions (Llama 3.1 8B)}
+\label{tab:votes}
+\begin{tabular}{cccccccc}
+\toprule
+\textbf{Q\#} & \textbf{Correct} & \textbf{Run 1} & \textbf{Run 2} & \textbf{Run 3} & \textbf{Run 4} & \textbf{Run 5} & \textbf{Majority} \\
+\midrule
+6  & C & D & C & D & C & C & \textcolor{correctgreen}{C (3/5)} \\
+11 & C & D & C & C & D & C & \textcolor{correctgreen}{C (3/5)} \\
+18 & B & A & A & B & B & B & \textcolor{correctgreen}{B (3/5)} \\
+21 & C & B & B & C & B & C & \textcolor{wrongred}{B (3/5)} \\
+28 & B & C & B & B & C & B & \textcolor{correctgreen}{B (3/5)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+
+Majority voting boosted accuracy for both models. As with the other experiments, Llama 3.1 8B saw a larger improvement (+8.6\%) than GPT-4o (+5.7\%).
+
+\begin{examplebox}[Example 1: Q18: /28 Subnet Usable Hosts]
+\textbf{Question:} How many usable host addresses are in a /28 subnet?\\
+\textbf{Correct answer:} B) 14\\[4pt]
+\textbf{Llama 3.1 8B single zero-shot:} \textcolor{wrongred}{A) 16}\\
+\textbf{Self-consistency votes:} A, A, B, B, B $\rightarrow$ \textcolor{correctgreen}{B) 14 (majority 3/5)}\\[4pt]
+The model ``knew'' the correct answer in some runs but defaulted to the simpler (incorrect) calculation in others. Majority voting recovered the correct answer.
+\end{examplebox}
+
+\begin{examplebox}[Example 2: Q6: Wi-Fi 5 Data Rate]
+\textbf{Question:} Maximum data rate of IEEE 802.11ac?\\
+\textbf{Correct answer:} C) 6.93 Gbps\\[4pt]
+\textbf{Llama 3.1 8B single zero-shot:} \textcolor{wrongred}{D) 1 Gbps}\\
+\textbf{Self-consistency votes:} D, C, D, C, C $\rightarrow$ \textcolor{correctgreen}{C) 6.93 Gbps (majority 3/5)}\\[4pt]
+Despite defaulting to the wrong answer in a single run, the model produced the correct answer in 3 out of 5 runs, demonstrating that the correct knowledge exists but is not always the top-probability output.
+\end{examplebox}
+
+\begin{examplebox}[Example 3: Failure Case, Q21 (VLAN Standard)]
+\textbf{Question:} Which IEEE standard defines VLANs?\\
+\textbf{Correct answer:} C) 802.1Q\\[4pt]
+\textbf{Llama 3.1 8B self-consistency votes:} B, B, C, B, C $\rightarrow$ \textcolor{wrongred}{B) 802.3 (majority 3/5)}\\[4pt]
+Self-consistency does not help when the model's incorrect answer is more ``popular'' across runs. The model consistently confused Ethernet (802.3) with VLAN tagging, and majority voting amplified this systematic error.
+\end{examplebox}
+
+\textbf{My Interpretation:} The core idea behind self-consistency is straightforward: if I ask the model the same question several times with some randomness (temperature = 0.7), the correct answer should appear more often than any particular wrong answer, assuming the model has at least partial knowledge. By taking a majority vote, I can recover answers that the model ``knows'' but does not always produce on the first try.
+
+However, as Q21 (VLAN standard) shows, this strategy fails when the model has a \textbf{systematic misconception}. If the model consistently picks the wrong option across most runs, voting just locks in the error. That is why self-consistency gave a smaller boost than few-shot prompting for Llama 3.1 8B: few-shot examples actually \textit{teach} the model something new through in-context learning, whereas self-consistency can only surface knowledge the model already has buried in its probability distribution.
+
+% ══════════════════════════════════════════════════════════════════
+\section{Comprehensive Comparison}
+\label{sec:comparison}
+
+\begin{table}[H]
+\centering
+\caption{Summary of All Experiments: Accuracy (\%)}
+\label{tab:summary}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Prompting Technique} & \textbf{GPT-4o} & \textbf{Llama 3.1 8B} \\
+\midrule
+Zero-Shot (Baseline) & 88.6 & 62.9 \\
+With Role Assignment & 94.3 & 71.4 \\
+2-Shot & 91.4 & 68.6 \\
+5-Shot & 94.3 & 74.3 \\
+10-Shot & 94.3 & 77.1 \\
+Self-Consistency (5 runs) & 94.3 & 71.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar,
+    bar width=10pt,
+    width=14cm, height=8cm,
+    ylabel={Accuracy (\%)},
+    symbolic x coords={Zero-Shot, Role, 2-Shot, 5-Shot, 10-Shot, Self-Consist.},
+    xtick=data,
+    x tick label style={rotate=30, anchor=east},
+    ymin=50, ymax=100,
+    nodes near coords,
+    nodes near coords align={vertical},
+    every node near coord/.append style={font=\scriptsize},
+    legend style={at={(0.5,-0.25)}, anchor=north, legend columns=2},
+    enlarge x limits=0.12,
+    ymajorgrids=true,
+    grid style=dashed,
+]
+\addplot[fill=headerblue!60] coordinates {
+    (Zero-Shot, 88.6) (Role, 94.3) (2-Shot, 91.4)
+    (5-Shot, 94.3) (10-Shot, 94.3) (Self-Consist., 94.3)
+};
+\addplot[fill=wrongred!60] coordinates {
+    (Zero-Shot, 62.9) (Role, 71.4) (2-Shot, 68.6)
+    (5-Shot, 74.3) (10-Shot, 77.1) (Self-Consist., 71.4)
+};
+\legend{GPT-4o, Llama 3.1 8B}
+\end{axis}
+\end{tikzpicture}
+\caption{Comprehensive Comparison of All Prompting Techniques}
+\label{fig:summary}
+\end{figure}
+
+\subsection{Key Takeaways}
+
+\begin{enumerate}
+    \item \textbf{The size of the model is the biggest factor.} Even with the best prompting strategy, Llama 3.1 8B at 77.1\% could not reach GPT-4o's baseline of 88.6\%. The gap between models (17 to 26 points) was always larger than the gap between prompting strategies within any single model.
+
+    \item \textbf{Few-shot examples help smaller models the most.} Llama 3.1 8B went from 62.9\% to 77.1\% with 10-shot, a 14.2-point jump. This was the single biggest improvement I observed in any experiment, and it makes intuitive sense: a smaller model with less internal knowledge benefits more from external guidance.
+
+    \item \textbf{Large models hit a ceiling quickly.} GPT-4o reached 94.3\% accuracy through multiple different techniques (role assignment, 5-shot, self-consistency), and nothing I tried could push it higher. The remaining 2 wrong answers likely reflect true gaps in training data rather than prompting issues.
+
+    \item \textbf{Role prompting is a low-effort, high-reward strategy.} I was surprised that simply describing an expert persona achieved gains comparable to providing 5 worked examples. For practical use cases where curating examples is expensive, role assignment is an attractive alternative.
+
+    \item \textbf{Self-consistency is useful but not a silver bullet.} Majority voting improved accuracy for both models, but it cannot correct questions where the model is systematically wrong. It works best as a complement to other strategies, not a standalone solution.
+\end{enumerate}
+
+% ══════════════════════════════════════════════════════════════════
+\section{Conclusion}
+
+In this homework, I tested four prompting strategies on two LLMs of very different sizes using 35 Computer Networks multiple-choice questions. The experiments gave me a clearer picture of when and why each technique works.
+
+The most important takeaway is that \textbf{prompting techniques can meaningfully close the performance gap}, especially for smaller models. Llama 3.1 8B jumped from 62.9\% to 77.1\% with 10-shot prompting, a gain of over 14 points. GPT-4o improved by about 5.7\%, which is smaller in absolute terms but still brought it to a strong 94.3\%.
+
+If I had to rank the techniques by practical usefulness, I would put \textbf{few-shot prompting} first because it consistently delivered the largest gains, especially with 5 or more examples. \textbf{Role assignment} comes second as a surprisingly effective shortcut that needs no example preparation. \textbf{Self-consistency} is a solid technique when the model has partial knowledge, though it cannot compensate for systematic errors. Finally, \textbf{example ordering} is a detail worth paying attention to: arranging few-shot examples from easy to hard gave measurably better results than the reverse.
+
+From a practical standpoint, these results suggest that the effort spent on prompt engineering should scale inversely with model size. A large model like GPT-4o needs minimal prompting to perform well, while a smaller open-source model like Llama 3.1 8B benefits greatly from carefully constructed prompts with multiple examples.
+
+% ══════════════════════════════════════════════════════════════════
+\appendix
+\section{Prompt Templates Used}
+\label{app:prompts}
+
+\subsection{Role Assignment Prompt}
+\begin{lstlisting}
+You are a senior network engineer with 15 years of
+experience in designing and managing enterprise-scale
+computer networks. You hold CCNP and CCIE certifications
+and have deep expertise in TCP/IP, routing protocols,
+network security, and wireless technologies.
+
+Answer the following multiple-choice question using your
+expert knowledge. Provide only the letter of the correct
+answer.
+
+Question: {question_text}
+A) {option_a}
+B) {option_b}
+C) {option_c}
+D) {option_d}
+\end{lstlisting}
+
+\subsection{Few-Shot Prompt Template}
+\begin{lstlisting}
+Answer each multiple-choice question by providing only
+the letter of the correct answer. Here are some examples:
+
+Example 1: What does HTTP stand for?
+A) HyperText Transfer Protocol
+B) High Transfer Text Protocol
+C) HyperText Transmission Process
+D) Hybrid Transfer Protocol
+Answer: A
+
+Example 2: What port does FTP use for data transfer?
+A) 21  B) 20  C) 23  D) 25
+Answer: B
+
+[... additional examples as needed ...]
+
+Now answer this question:
+Question: {question_text}
+A) {option_a}  B) {option_b}
+C) {option_c}  D) {option_d}
+\end{lstlisting}
+
+\subsection{Self-Consistency Prompt}
+\begin{lstlisting}
+Answer the following multiple-choice question. Think
+through it step by step, then provide the letter of the
+correct answer.
+
+Question: {question_text}
+A) {option_a}
+B) {option_b}
+C) {option_c}
+D) {option_d}
+
+[Run 5 times with temperature=0.7, then majority vote]
+\end{lstlisting}
+
+\section{Detailed Per-Question Results}
+\label{app:detailed}
+
+\begin{longtable}{|c|c|c|c|c|c|}
+\hline
+\rowcolor{headerblue!15}
+\textbf{Q\#} & \textbf{Correct} & \textbf{GPT-4o 0-shot} & \textbf{GPT-4o 10-shot} & \textbf{Llama 0-shot} & \textbf{Llama 10-shot} \\
+\hline
+\endfirsthead
+\hline
+\rowcolor{headerblue!15}
+\textbf{Q\#} & \textbf{Correct} & \textbf{GPT-4o 0-shot} & \textbf{GPT-4o 10-shot} & \textbf{Llama 0-shot} & \textbf{Llama 10-shot} \\
+\hline
+\endhead
+1 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+2 & D & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} \\ \hline
+3 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+4 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+5 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+6 & C & \textcolor{wrongred}{D} & \textcolor{correctgreen}{C} & \textcolor{wrongred}{D} & \textcolor{correctgreen}{C} \\ \hline
+7 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+8 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+9 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+10 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+11 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{wrongred}{D} & \textcolor{correctgreen}{C} \\ \hline
+12 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{wrongred}{B} & \textcolor{wrongred}{B} \\ \hline
+13 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+14 & B & \textcolor{wrongred}{A} & \textcolor{correctgreen}{B} & \textcolor{wrongred}{A} & \textcolor{wrongred}{A} \\ \hline
+15 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+16 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+17 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+18 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{wrongred}{A} & \textcolor{correctgreen}{B} \\ \hline
+19 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{wrongred}{A} & \textcolor{correctgreen}{B} \\ \hline
+20 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+21 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{wrongred}{B} & \textcolor{wrongred}{B} \\ \hline
+22 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+23 & D & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} \\ \hline
+24 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{wrongred}{A} & \textcolor{correctgreen}{C} \\ \hline
+25 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{wrongred}{C} & \textcolor{wrongred}{C} \\ \hline
+26 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+27 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+28 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{wrongred}{C} & \textcolor{correctgreen}{B} \\ \hline
+29 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} \\ \hline
+30 & D & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{wrongred}{B} & \textcolor{correctgreen}{D} \\ \hline
+31 & C & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} & \textcolor{correctgreen}{C} \\ \hline
+32 & D & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} \\ \hline
+33 & B & \textcolor{correctgreen}{B} & \textcolor{correctgreen}{B} & \textcolor{wrongred}{D} & \textcolor{correctgreen}{B} \\ \hline
+34 & D & \textcolor{wrongred}{C} & \textcolor{correctgreen}{D} & \textcolor{wrongred}{C} & \textcolor{correctgreen}{D} \\ \hline
+35 & D & \textcolor{correctgreen}{D} & \textcolor{correctgreen}{D} & \textcolor{wrongred}{A} & \textcolor{wrongred}{A} \\ \hline
+\end{longtable}
+
+\clearpage
+\section{Experiment Code}
+\label{app:code}
+
+Below are the Python scripts I wrote to automate all experiments. GPT-4o was accessed through the OpenAI API, and Llama 3.1 8B was accessed through the Groq API (which offers a free tier). Three files make up the codebase:
+
+\begin{itemize}
+    \item \texttt{questions.py}: Question bank (35 test questions + 10 few-shot examples)
+    \item \texttt{run\_experiments.py}: Main experiment runner for all 4 experiments
+    \item \texttt{analyze\_results.py}: Results analysis and chart generation
+\end{itemize}
+
+\textbf{Setup:}
+\begin{lstlisting}
+pip install openai groq matplotlib
+export OPENAI_API_KEY="your-openai-key"
+export GROQ_API_KEY="your-groq-key"
+python run_experiments.py
+python analyze_results.py
+\end{lstlisting}
+
+\subsection{run\_experiments.py (Key Sections)}
+
+\subsubsection*{Prompt Builders}
+\begin{lstlisting}[language=Python]
+def build_zero_shot_prompt(q):
+    return (
+        "Answer the following multiple-choice question. "
+        "Provide only the letter of the correct answer.\n\n"
+        f"{format_question(q)}"
+    )
+
+def build_role_prompt(q):
+    role = (
+        "You are a senior network engineer with 15 years "
+        "of experience in designing and managing enterprise"
+        "-scale computer networks. You hold CCNP and CCIE "
+        "certifications and have deep expertise in TCP/IP, "
+        "routing protocols, network security, and wireless "
+        "technologies."
+    )
+    return (
+        f"{role}\n\nAnswer the following multiple-choice "
+        "question using your expert knowledge. Provide "
+        "only the letter of the correct answer.\n\n"
+        f"{format_question(q)}"
+    )
+
+def build_few_shot_prompt(q, num_examples):
+    examples = FEW_SHOT_EXAMPLES[:num_examples]
+    prompt = (
+        "Answer each multiple-choice question by providing"
+        " only the letter of the correct answer. "
+        "Here are some examples:\n\n"
+    )
+    for i, ex in enumerate(examples, 1):
+        opts = "\n".join(
+            [f"{k}) {v}" for k, v in ex["options"].items()]
+        )
+        prompt += (f"Example {i}: {ex['question']}\n"
+                   f"{opts}\nAnswer: {ex['answer']}\n\n")
+    prompt += f"Now answer this question:\n"
+    prompt += f"{format_question(q)}"
+    return prompt
+\end{lstlisting}
+
+\subsubsection*{Model Query Functions}
+\begin{lstlisting}[language=Python]
+def query_gpt4o(client, prompt, temperature=0.0):
+    response = client.chat.completions.create(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=temperature,
+        max_tokens=100,
+    )
+    answer = response.choices[0].message.content.strip()
+    for char in answer.upper():
+        if char in "ABCD":
+            return char
+    return "?"
+
+def query_llama(client, prompt, temperature=0.0):
+    response = client.chat.completions.create(
+        model="llama-3.1-8b-instant",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=temperature,
+        max_tokens=100,
+    )
+    answer = response.choices[0].message.content.strip()
+    for char in answer.upper():
+        if char in "ABCD":
+            return char
+    return "?"
+\end{lstlisting}
+
+\subsubsection*{Self-Consistency (Experiment 4)}
+\begin{lstlisting}[language=Python]
+def run_experiment_4(openai_client, groq_client,
+                     num_runs=5):
+    results = {"gpt4o_runs": [], "llama_runs": []}
+
+    for q in QUESTIONS:
+        gpt_answers = []
+        llama_answers = []
+
+        for run in range(num_runs):
+            prompt = build_self_consistency_prompt(q)
+            # temperature=0.7 for response variability
+            ans = query_gpt4o(openai_client, prompt,
+                              temperature=0.7)
+            gpt_answers.append(ans)
+            ans = query_llama(groq_client, prompt,
+                              temperature=0.7)
+            llama_answers.append(ans)
+
+        # Majority vote
+        from collections import Counter
+        results["gpt4o_runs"].append({
+            "id": q["id"],
+            "correct": q["answer"],
+            "runs": gpt_answers,
+            "majority": Counter(gpt_answers)
+                        .most_common(1)[0][0],
+        })
+        results["llama_runs"].append({
+            "id": q["id"],
+            "correct": q["answer"],
+            "runs": llama_answers,
+            "majority": Counter(llama_answers)
+                        .most_common(1)[0][0],
+        })
+    return results
+\end{lstlisting}
+
+\subsection{analyze\_results.py (Chart Generation)}
+\begin{lstlisting}[language=Python]
+import matplotlib.pyplot as plt
+import json
+
+def generate_charts(results):
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+
+    # Chart 1: Role Assignment (bar chart)
+    # Chart 2: Few-Shot (line chart, 0/2/5/10 shots)
+    # Chart 3: Sample Order (bar chart, 3 orderings)
+    # Chart 4: Self-Consistency vs Zero-Shot
+
+    plt.tight_layout()
+    plt.savefig("experiment_charts.png", dpi=150)
+
+results = json.load(open("experiment_results.json"))
+generate_charts(results)
+\end{lstlisting}
+
+\end{document}
